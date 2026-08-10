@@ -1,4 +1,3 @@
-
 @echo off
 title Build TimeSync C# Version
 color 0A
@@ -7,6 +6,9 @@ echo ==============================================
 echo      Building TimeSync C# Version
 echo ==============================================
 echo.
+
+:: Go to project root (this script is in tools\)
+cd /d "%~dp0.."
 
 :: Find csc compiler
 set "CSC="
@@ -22,8 +24,8 @@ if not defined CSC (
 echo Found csc.exe: %CSC%
 echo.
 
-echo Compiling TimeSync.cs...
-"%CSC%" /target:winexe /out:TimeSync_CSharp.exe /optimize+ TimeSync.cs
+echo Compiling src\TimeSync.cs...
+"%CSC%" /target:winexe /out:TimeSync_CSharp.exe /optimize+ src\TimeSync.cs
 
 if %errorlevel% equ 0 (
     echo.

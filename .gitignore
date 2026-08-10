@@ -1,6 +1,6 @@
-# .NET 构建中间产物
-bin/
-obj/
+# .NET 构建中间产物（任意层级，如 src/bin、src/obj）
+**/bin/
+**/obj/
 publish/
 publish-singlefile/
 publish-standalone/
@@ -12,3 +12,6 @@ publish-standalone/
 # IDE
 .vscode/
 .idea/
+
+# Reasonix 会话元数据
+.reasonix/

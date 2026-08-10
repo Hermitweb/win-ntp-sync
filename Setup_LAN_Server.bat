@@ -13,10 +13,10 @@ set "PS=%SYSTEMROOT%\System32\WindowsPowerShell\v1.0\powershell.exe"
 >nul 2>&1 "%SYSTEMROOT%\System32\cacls.exe" "%SYSTEMROOT%\System32\config\system"
 if '%errorlevel%' NEQ '0' (
     echo Requesting admin privileges...
-    set "SCRIPT=%~dp0Setup_LAN_Server.ps1"
+    set "SCRIPT=%~dp0scripts\Setup_LAN_Server.ps1"
     "%PS%" -Command "Start-Process -FilePath '%PS%' -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File ""%SCRIPT%""' -Verb RunAs"
     exit /b
 )
 
 :: Already admin, run directly
-"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Setup_LAN_Server.ps1"
+"%PS%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\Setup_LAN_Server.ps1"
