@@ -24,8 +24,8 @@ if not defined CSC (
 echo Found csc.exe: %CSC%
 echo.
 
-echo Compiling src\TimeSync.cs...
-"%CSC%" /target:winexe /out:TimeSync_CSharp.exe /optimize+ src\TimeSync.cs
+echo Compiling src\TimeSync.cs (with icon)...
+"%CSC%" /target:winexe /out:TimeSync_CSharp.exe /optimize+ /win32icon:TimeSync.ico src\TimeSync.cs
 
 if %errorlevel% equ 0 (
     echo.

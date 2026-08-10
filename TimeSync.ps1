@@ -118,6 +118,21 @@ try {
         $script:isSyncing = $false
     }
 
+    function Invoke-CheckOnly {
+        # 仅检测时间偏差，不修改系统时间（供 [仅检测] 按钮和启动时自动检测使用）
+        if ($script:isSyncing -or -not $script:txtLog) { return }
+        $source = $script:cmbSource.SelectedItem
+        $sourceKey = switch ($source) { "百度" { "baidu" } "淘宝" { "taobao" } "京东" { "jd" } "腾讯" { "qq" } default { "baidu" } }
+        Write-Log "检测时间偏差 (来源: $source)..."
+        $result = Get-ServerTime -Source $sourceKey
+        if ($result.Success) {
+            $systemTime = Get-Date
+            $diff = ($systemTime - $result.ServerTime).TotalSeconds
+            Update-TimeDisplay -SystemTime $systemTime -ServerTime $result.ServerTime -DiffSeconds $diff -SourceName $result.Source
+            Write-Log "检测完成: 偏差 $([Math]::Round([Math]::Abs($diff), 3)) 秒"
+        } else { Write-Log "检测失败: $($result.Error)" "Error" }
+    }
+
     $form = New-Object System.Windows.Forms.Form
     $form.Text = "系统时间同步工具"
     $form.Size = New-Object System.Drawing.Size(520, 580)
@@ -284,18 +299,7 @@ try {
     $btnRefresh.Font = New-Object System.Drawing.Font("Microsoft YaHei UI", 9)
     $btnRefresh.FlatStyle = "Flat"
     $btnRefresh.Cursor = "Hand"
-    $btnRefresh.Add_Click({
-        $source = $script:cmbSource.SelectedItem
-        $sourceKey = switch ($source) { "百度" { "baidu" } "淘宝" { "taobao" } "京东" { "jd" } "腾讯" { "qq" } default { "baidu" } }
-        Write-Log "检测时间偏差 (来源: $source)..."
-        $result = Get-ServerTime -Source $sourceKey
-        if ($result.Success) {
-            $systemTime = Get-Date
-            $diff = ($systemTime - $result.ServerTime).TotalSeconds
-            Update-TimeDisplay -SystemTime $systemTime -ServerTime $result.ServerTime -DiffSeconds $diff -SourceName $result.Source
-            Write-Log "检测完成: 偏差 $([Math]::Round([Math]::Abs($diff), 3)) 秒"
-        } else { Write-Log "检测失败: $($result.Error)" "Error" }
-    })
+    $btnRefresh.Add_Click({ Invoke-CheckOnly })
     $cardCtrl.Controls.Add($btnRefresh)
     $mainPanel.Controls.Add($cardCtrl)
 
@@ -348,7 +352,19 @@ try {
     if (Test-AdminPrivilege) { Write-Log "管理员权限: 已获取" "Success" } else { Write-Log "管理员权限: 未获取 (修改时间需管理员权限)" "Warning" }
     Write-Log "请点击 [立即同步] 或 [仅检测] 开始操作"
 
-    $form.Add_Shown({ $form.Activate() })
+    $form.Add_Shown({
+        $form.Activate()
+        # 启动后自动检测一次时间偏差（只检测，不修改时间），
+        # 用户打开即可看到本机时间是否准确
+        $startupTimer = New-Object System.Windows.Forms.Timer
+        $startupTimer.Interval = 1200
+        $startupTimer.Add_Tick({
+            $startupTimer.Stop(); $startupTimer.Dispose()
+            Write-Log "启动时自动检测..."
+            Invoke-CheckOnly
+        })
+        $startupTimer.Start()
+    })
 
     Write-Host "窗口已打开，请查看桌面。"
     [void]$form.ShowDialog()

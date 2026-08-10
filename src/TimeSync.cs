@@ -25,11 +25,17 @@ namespace TimeSyncTool
         private TextBox txtLog;
         private ComboBox cmbSource;
         private NumericUpDown numThreshold;
+        private CheckBox chkAutoSync;
+        private Timer autoTimer;
         private BackgroundWorker worker;
 
         public MainForm()
         {
             InitializeComponent();
+
+            autoTimer = new Timer();
+            autoTimer.Interval = 300000; // 每 5 分钟
+            autoTimer.Tick += autoTimer_Tick;
 
             worker = new BackgroundWorker();
             worker.DoWork += worker_DoWork;
@@ -44,6 +50,25 @@ namespace TimeSyncTool
         private void btnCheck_Click(object sender, EventArgs e)
         {
             StartSync(false);
+        }
+
+        private void chkAutoSync_CheckedChanged(object sender, EventArgs e)
+        {
+            if (chkAutoSync.Checked)
+            {
+                autoTimer.Start();
+                AppendLog("自动同步已启用 (每5分钟)", "Info");
+            }
+            else
+            {
+                autoTimer.Stop();
+                AppendLog("自动同步已关闭", "Info");
+            }
+        }
+
+        private void autoTimer_Tick(object sender, EventArgs e)
+        {
+            StartSync(true);
         }
 
         private void StartSync(bool doSync)
@@ -321,6 +346,12 @@ namespace TimeSyncTool
             btnCheck.FlatStyle = FlatStyle.Flat;
             btnCheck.Click += btnCheck_Click;
 
+            chkAutoSync = new CheckBox();
+            chkAutoSync.Text = "自动同步 (每5分钟)";
+            chkAutoSync.Location = new Point(295, 186);
+            chkAutoSync.AutoSize = true;
+            chkAutoSync.CheckedChanged += chkAutoSync_CheckedChanged;
+
             txtLog = new TextBox();
             txtLog.Location = new Point(20, 225);
             txtLog.Size = new Size(440, 155);
@@ -345,6 +376,7 @@ namespace TimeSyncTool
             this.Controls.Add(numThreshold);
             this.Controls.Add(btnSync);
             this.Controls.Add(btnCheck);
+            this.Controls.Add(chkAutoSync);
             this.Controls.Add(txtLog);
 
             AppendLog("系统时间同步工具已启动 (C# 版)", "Info");

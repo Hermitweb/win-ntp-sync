@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeSync 时间同步工具 - 使用指南</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei UI", Arial, sans-serif;
+            background: #f0f2f7;
+            min-height: 100vh;
+            padding: 30px 20px 60px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+
+        /* 头部 */
+        .header {
+            background: linear-gradient(135deg, #2962ff 0%, #5b3df5 100%);
+            border-radius: 16px;
+            padding: 36px 40px;
+            color: white;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(41, 98, 255, 0.25);
+        }
+        .header h1 { font-size: 30px; margin-bottom: 10px; }
+        .header p { font-size: 15px; opacity: 0.92; line-height: 1.7; }
+        .header .logo {
+            width: 72px; height: 72px; border-radius: 16px;
+            float: left; margin-right: 18px; margin-top: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        /* 快速上手 */
+        .quick {
+            background: white;
+            border-radius: 12px;
+            padding: 22px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .quick h2 { font-size: 18px; color: #333; margin-bottom: 14px; }
+        .steps { display: flex; gap: 14px; flex-wrap: wrap; }
+        .step {
+            flex: 1; min-width: 200px;
+            background: #f7f9ff; border-radius: 10px; padding: 16px;
+            border: 1px solid #e3e9ff;
+        }
+        .step .num {
+            display: inline-block; width: 26px; height: 26px; line-height: 26px;
+            background: #2962ff; color: white; border-radius: 50%;
+            text-align: center; font-weight: bold; margin-bottom: 8px;
+        }
+        .step b { display: block; margin-bottom: 6px; color: #333; }
+        .step span { font-size: 13px; color: #666; line-height: 1.6; }
+
+        /* 功能入口卡片 */
+        .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+        .card {
+            background: white; border-radius: 12px; padding: 20px 22px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-top: 4px solid #2962ff;
+            transition: transform 0.15s;
+        }
+        .card:hover { transform: translateY(-2px); }
+        .card .tag {
+            display: inline-block; font-size: 12px; padding: 2px 10px;
+            border-radius: 20px; margin-bottom: 10px;
+        }
+        .tag.recommend { background: #ffe9c7; color: #b06a00; }
+        .tag.normal { background: #e3e9ff; color: #2962ff; }
+        .card h3 { font-size: 17px; color: #222; margin-bottom: 8px; }
+        .card p { font-size: 13px; color: #666; line-height: 1.7; margin-bottom: 10px; }
+        .card .cmd {
+            background: #f5f6f8; border-radius: 6px; padding: 8px 12px;
+            font-family: Consolas, monospace; font-size: 12.5px; color: #333;
+            word-break: break-all;
+        }
+
+        /* FAQ */
+        .faq { background: white; border-radius: 12px; padding: 22px 28px; margin-top: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .faq h2 { font-size: 18px; color: #333; margin-bottom: 14px; }
+        .faq details { margin-bottom: 10px; }
+        .faq summary { cursor: pointer; font-weight: bold; color: #333; padding: 8px 0; }
+        .faq details p { font-size: 13.5px; color: #555; line-height: 1.8; padding: 4px 0 10px; }
+        .footer { text-align: center; color: #999; font-size: 12.5px; margin-top: 28px; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <img src="app.png" alt="TimeSync Logo" class="logo">
+        <h1>🕐 TimeSync 时间同步工具</h1>
+        <p>面向 Windows 办公/内网环境的绿色免安装时间同步工具箱：
+           单机一键对时，局域网统一对时，无需安装，拷贝即用。</p>
+    </div>
+
+    <div class="quick">
+        <h2>🚀 快速上手（3 步）</h2>
+        <div class="steps">
+            <div class="step">
+                <span class="num">1</span>
+                <b>双击打开</b>
+                <span>双击 <b>启动时间同步工具.bat</b>，弹出授权窗口点「是」</span>
+            </div>
+            <div class="step">
+                <span class="num">2</span>
+                <b>查看偏差</b>
+                <span>打开后自动检测本机与标准时间的偏差，绿色 = 正常</span>
+            </div>
+            <div class="step">
+                <span class="num">3</span>
+                <b>一键同步</b>
+                <span>点击「立即同步」，偏差超过阈值会自动修正系统时间</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="cards">
+        <div class="card">
+            <span class="tag recommend">推荐 · 功能最全</span>
+            <h3>图形界面版</h3>
+            <p>多时间源选择、同步阈值、自动同步（每 5 分钟）、仅检测、实时时间显示。</p>
+            <div class="cmd">双击 启动时间同步工具.bat</div>
+        </div>
+        <div class="card">
+            <span class="tag normal">原生程序</span>
+            <h3>C# 原生版</h3>
+            <p>编译为 .NET 程序，无需 PowerShell 环境，启动快，界面简洁。</p>
+            <div class="cmd">双击 TimeSync_CSharp.exe</div>
+        </div>
+        <div class="card">
+            <span class="tag normal">轻量控制台</span>
+            <h3>控制台版</h3>
+            <p>命令行界面，获取时间 → 显示偏差 → 超阈值自动同步，适合快速查看。</p>
+            <div class="cmd">双击 启动_控制台版.bat</div>
+        </div>
+        <div class="card">
+            <span class="tag normal">含 NTP 同步</span>
+            <h3>菜单版</h3>
+            <p>控制台菜单：百度同步 / NTP 服务器同步 / 仅检测，适合网络受限环境。</p>
+            <div class="cmd">双击 TimeSync_Tool.bat</div>
+        </div>
+        <div class="card">
+            <span class="tag normal">浏览器查看</span>
+            <h3>Web 页面版</h3>
+            <p>在浏览器中实时显示标准时间与本机偏差，无需任何程序。</p>
+            <div class="cmd">打开 web\index.html</div>
+        </div>
+        <div class="card">
+            <span class="tag normal">局域网对时</span>
+            <h3>LAN 时间服务器 / 客户端</h3>
+            <p>一台电脑设为时间服务器，其他电脑一键对时，统一内网时间。</p>
+            <div class="cmd">服务器: Setup_LAN_Server.bat<br>客户端: LAN_Client_Sync.bat</div>
+        </div>
+    </div>
+
+    <div class="faq">
+        <h2>❓ 常见问题</h2>
+        <details>
+            <summary>为什么要点「是」允许授权？</summary>
+            <p>修改系统时间需要管理员权限。首次运行时 Windows 会弹出 UAC 授权窗口（蓝色/黄色），点击「是」即可。如果不授权，工具仍可查看偏差，但不能修改时间。</p>
+        </details>
+        <details>
+            <summary>时间偏差多少算正常？</summary>
+            <p>一般网络对时后偏差应在 1 秒以内。工具默认阈值为 5 秒：偏差超过 5 秒点击同步会自动修正；小于 5 秒无需处理。</p>
+        </details>
+        <details>
+            <summary>获取时间失败 / 超时怎么办？</summary>
+            <p>工具使用百度、淘宝、京东、腾讯的 HTTP 时间头，可切换来源。若全部失败，请检查网络连接；局域网用户也可改用「LAN 时间服务器」模式从内网对时。</p>
+        </details>
+        <details>
+            <summary>如何让多台电脑时间统一？</summary>
+            <p>在一台电脑上运行 <b>Setup_LAN_Server.bat</b> 设为时间服务器；其他电脑运行 <b>LAN_Client_Sync.bat</b> 输入服务器计算机名对时。也可在服务器上配置计划任务定期校准。</p>
+        </details>
+        <details>
+            <summary>可以无人值守自动对时吗？</summary>
+            <p>可以。图形界面版勾选「自动同步 (每5分钟)」即可；IT 人员还可使用静默模式配合计划任务（见 README.txt 第七节）。</p>
+        </details>
+    </div>
+
+    <div class="footer">TimeSync 时间同步工具 · 绿色免安装 · 详细说明见 README.txt</div>
+</div>
+</body>
+</html>

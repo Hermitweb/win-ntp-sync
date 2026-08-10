@@ -5,6 +5,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
+    <ApplicationIcon>..\TimeSync.ico</ApplicationIcon>
     <StartupObject>TimeSyncTool.Program</StartupObject>
   </PropertyGroup>
 </Project>
