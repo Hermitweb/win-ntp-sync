@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>局域网时间服务器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "Microsoft YaHei UI", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .time-display {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .time-label {
+            font-size: 14px;
+            opacity: 0.8;
+            margin-bottom: 10px;
+        }
+        
+        .time-value {
+            font-size: 48px;
+            font-weight: bold;
+            font-family: "Consolas", monospace;
+            letter-spacing: 2px;
+        }
+        
+        .time-date {
+            font-size: 18px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+        
+        .server-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .server-info h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .info-value {
+            color: #333;
+            font-weight: bold;
+            font-family: "Consolas", monospace;
+        }
+        
+        .sync-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .sync-btn:hover {
+            transform: scale(1.02);
+        }
+        
+        .sync-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .sync-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .time-value {
+                font-size: 36px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🕐 局域网时间服务器</h1>
+        <p class="subtitle">通过浏览器查看标准时间</p>
+        
+        <div class="time-display">
+            <div class="time-label">当前标准时间</div>
+            <div class="time-value" id="time">加载中...</div>
+            <div class="time-date" id="date">加载中...</div>
+        </div>
+        
+        <div class="server-info">
+            <h3>📡 时间来源信息</h3>
+            <div class="info-item">
+                <span class="info-label">服务器时间</span>
+                <span class="info-value" id="server-time">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">本机时间</span>
+                <span class="info-value" id="local-time">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">时间偏差</span>
+                <span class="info-value" id="diff">--</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">服务器地址</span>
+                <span class="info-value" id="source">--</span>
+            </div>
+        </div>
+        
+        <button class="sync-btn" id="syncBtn" onclick="syncTime()">
+            🔄 同步时间
+        </button>
+        
+        <div class="status" id="status"></div>
+    </div>
+    
+    <script>
+        let serverTime = null;
+        let serverSource = '--';
+
+        // 支持 CORS 的标准时间 API（timeapi.io 实测返回 Access-Control-Allow-Origin: *）
+        // 时区偏移：UTC=0，Asia/Shanghai=+8
+        const TIME_APIS = [
+            { url: 'https://timeapi.io/api/Time/current/zone?timeZone=Etc/UTC', tzOffsetHours: 0, name: 'timeapi.io (UTC)' },
+            { url: 'https://timeapi.io/api/Time/current/zone?timeZone=Asia/Shanghai', tzOffsetHours: 8, name: 'timeapi.io (Asia/Shanghai)' }
+        ];
+
+        // 将 API 返回的数字字段 + 已知时区偏移转换为绝对时刻
+        function toAbsoluteTime(data, tzOffsetHours) {
+            return new Date(Date.UTC(
+                data.year, data.month - 1, data.day,
+                data.hour, data.minute, data.seconds,
+                data.milliSeconds || 0
+            ) - tzOffsetHours * 3600 * 1000);
+        }
+
+        async function fetchServerTime() {
+            let lastError = null;
+            for (const api of TIME_APIS) {
+                try {
+                    const startTime = Date.now();
+                    const res = await fetch(api.url, { cache: 'no-cache' });
+                    if (!res.ok) { throw new Error('HTTP ' + res.status); }
+                    const data = await res.json();
+                    if (!data || typeof data.year !== 'number') { throw new Error('响应格式不正确'); }
+                    const endTime = Date.now();
+                    const networkDelay = (endTime - startTime) / 2; // 单程网络延迟补偿
+                    const t = new Date(toAbsoluteTime(data, api.tzOffsetHours).getTime() + networkDelay);
+                    return { time: t, source: api.name };
+                } catch (err) {
+                    lastError = err;
+                }
+            }
+            throw lastError || new Error('所有时间源均不可用');
+        }
+
+        function updateLocalTime() {
+            const now = new Date();
+            document.getElementById('time').textContent = now.toLocaleTimeString('zh-CN', { hour12: false });
+            document.getElementById('date').textContent = now.toLocaleDateString('zh-CN', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                weekday: 'long'
+            });
+            
+            if (serverTime) {
+                const localDiff = Math.abs((now - serverTime) / 1000);
+                document.getElementById('diff').textContent = localDiff.toFixed(2) + ' 秒';
+                document.getElementById('diff').style.color = localDiff > 5 ? '#dc3545' : '#28a745';
+            }
+            
+            document.getElementById('local-time').textContent = now.toLocaleString('zh-CN');
+            requestAnimationFrame(updateLocalTime);
+        }
+        
+        async function syncTime() {
+            const btn = document.getElementById('syncBtn');
+            const status = document.getElementById('status');
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ 正在获取...';
+            status.style.display = 'block';
+            status.className = 'status loading';
+            status.textContent = '正在获取标准时间...';
+            
+            try {
+                const result = await fetchServerTime();
+                serverTime = result.time;
+                serverSource = result.source;
+                
+                document.getElementById('server-time').textContent = serverTime.toLocaleString('zh-CN');
+                document.getElementById('source').textContent = serverSource;
+                
+                const diff = Math.abs((new Date() - serverTime) / 1000);
+                
+                status.className = 'status success';
+                if (diff > 5) {
+                    status.textContent = '⚠️ 时间偏差较大，请使用管理员权限运行时间同步工具';
+                } else {
+                    status.textContent = '✅ 时间正常，偏差仅 ' + diff.toFixed(2) + ' 秒';
+                }
+                
+            } catch (error) {
+                status.className = 'status error';
+                status.textContent = '❌ 获取时间失败: ' + error.message + '（请检查网络连接）';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 重新同步';
+            }
+        }
+        
+        updateLocalTime();
+        syncTime();
+        setInterval(syncTime, 60000);
+    </script>
+</body>
+</html>

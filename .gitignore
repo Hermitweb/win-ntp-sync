@@ -1,0 +1,14 @@
+# .NET 构建中间产物
+bin/
+obj/
+publish/
+publish-singlefile/
+publish-standalone/
+
+# 临时文件
+*.tmp
+*.log
+
+# IDE
+.vscode/
+.idea/

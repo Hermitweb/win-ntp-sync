@@ -1,0 +1,68 @@
+﻿Write-Host "=== 系统时间同步工具 (控制台版) ===" -ForegroundColor Cyan
+Write-Host ""
+
+function Get-ServerTime {
+    param([string]$Source = "baidu")
+    $sources = @{
+        "baidu"   = @{ Url = "http://www.baidu.com"; Name = "百度" }
+        "taobao"  = @{ Url = "http://www.taobao.com"; Name = "淘宝" }
+        "jd"      = @{ Url = "http://www.jd.com"; Name = "京东" }
+        "qq"      = @{ Url = "http://www.qq.com"; Name = "腾讯" }
+    }
+    if (-not $sources.ContainsKey($Source)) { $Source = "baidu" }
+    $src = $sources[$Source]
+    try {
+        $req = Invoke-WebRequest -Uri $src.Url -UseBasicParsing -TimeoutSec 10
+        $ds = $req.Headers["Date"]
+        if (-not $ds) { Write-Host "服务器未返回 Date 头" -ForegroundColor Red; return $null }
+        $serverTime = [DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss GMT", [System.Globalization.CultureInfo]::InvariantCulture)
+        $serverTime = $serverTime.ToLocalTime()
+        return $serverTime
+    }
+    catch {
+        Write-Host "获取服务器时间失败: $($_.Exception.Message)" -ForegroundColor Red
+        return $null
+    }
+}
+
+function Test-AdminPrivilege {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+$hasAdmin = Test-AdminPrivilege
+if ($hasAdmin) { Write-Host "[管理员权限] 已获取" -ForegroundColor Green } else { Write-Host "[管理员权限] 未获取 (修改时间需要管理员权限)" -ForegroundColor Yellow }
+Write-Host ""
+
+$serverTime = Get-ServerTime -Source "baidu"
+if ($null -eq $serverTime) { Write-Host "程序终止" -ForegroundColor Red; Read-Host "按回车退出"; exit 1 }
+
+$systemTime = Get-Date
+$diff = ($systemTime - $serverTime).TotalSeconds
+$absDiff = [Math]::Abs($diff)
+
+Write-Host "百度时间: $($serverTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))" -ForegroundColor Blue
+Write-Host "系统时间: $($systemTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))" -ForegroundColor Gray
+Write-Host "时间偏差: $([Math]::Round($absDiff, 3)) 秒" -ForegroundColor $(if ($absDiff -le 1) { "Green" } elseif ($absDiff -le 5) { "Yellow" } else { "Red" })
+Write-Host ""
+
+$threshold = 5
+if ($absDiff -gt $threshold) {
+    if (-not $hasAdmin) {
+        Write-Host "时间偏差超过 $threshold 秒，但需要管理员权限才能同步" -ForegroundColor Red
+    } else {
+        Write-Host "正在同步系统时间..." -ForegroundColor Yellow
+        try {
+            Set-Date -Date $serverTime -ErrorAction Stop
+            Write-Host "时间已同步成功!" -ForegroundColor Green
+        } catch {
+            Write-Host "同步失败: $($_.Exception.Message)" -ForegroundColor Red
+        }
+    }
+} else {
+    Write-Host "时间偏差在可接受范围内，无需同步" -ForegroundColor Green
+}
+
+Write-Host ""
+Read-Host "按回车退出"
