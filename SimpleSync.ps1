@@ -10,8 +10,7 @@ try {
     Write-Host "Getting time from Baidu..." -ForegroundColor Yellow
     $req = Invoke-WebRequest -Uri "http://www.baidu.com" -UseBasicParsing -TimeoutSec 10
     $ds = $req.Headers["Date"]
-    $serverTime = [DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss GMT", [System.Globalization.CultureInfo]::InvariantCulture)
-    $serverTime = $serverTime.ToLocalTime()
+    $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime()
 }
 catch {
     Write-Host "Failed to get time: $_" -ForegroundColor Red

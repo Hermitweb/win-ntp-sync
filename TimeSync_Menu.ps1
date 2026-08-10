@@ -16,8 +16,8 @@ function Get-ServerTime {
     try {
         $req = Invoke-WebRequest -Uri "http://www.baidu.com" -UseBasicParsing -TimeoutSec 10
         $dateHeader = $req.Headers["Date"]
-        $serverTime = [DateTime]::ParseExact($dateHeader, "ddd, dd MMM yyyy HH:mm:ss GMT", [System.Globalization.CultureInfo]::InvariantCulture)
-        return $serverTime.ToLocalTime()
+        $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($dateHeader, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime()
+        return $serverTime
     }
     catch {
         Write-Host "Error getting time: $_" -ForegroundColor Red

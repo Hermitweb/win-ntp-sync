@@ -24,7 +24,7 @@ echo.
 try { ^
     Write-Host 'Getting time from Baidu...' -ForegroundColor Yellow; ^
     $req = Invoke-WebRequest -Uri 'http://www.baidu.com' -UseBasicParsing -TimeoutSec 10; ^
-    $serverTime = [DateTime]::ParseExact($req.Headers['Date'], 'ddd, dd MMM yyyy HH:mm:ss GMT', [System.Globalization.CultureInfo]::InvariantCulture).ToLocalTime(); ^
+    $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($req.Headers['Date'], 'ddd, dd MMM yyyy HH:mm:ss ''GMT''', [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime(); ^
     $systemTime = Get-Date; ^
     $diff = [Math]::Abs(($systemTime - $serverTime).TotalSeconds); ^
     Write-Host ''; ^

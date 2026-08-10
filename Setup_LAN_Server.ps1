@@ -45,6 +45,11 @@ try {
     Write-Host "[4/5] 开放防火墙 UDP 123 端口..." -ForegroundColor Yellow
     netsh advfirewall firewall delete rule name="TimeSync NTP 123" > $null 2>&1
     netsh advfirewall firewall add rule name="TimeSync NTP 123" dir=in action=allow protocol=UDP localport=123
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "警告: 防火墙规则添加失败，请手动开放 UDP 123 端口" -ForegroundColor Yellow
+    } else {
+        Write-Host "防火墙规则已添加" -ForegroundColor Green
+    }
 
     # 5. 启动 Windows Time 服务
     Write-Host "[5/5] 启动 Windows Time 服务..." -ForegroundColor Yellow

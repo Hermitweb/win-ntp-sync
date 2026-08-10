@@ -15,8 +15,7 @@ function Get-ServerTime {
         $req = Invoke-WebRequest -Uri $src.Url -UseBasicParsing -TimeoutSec 10
         $ds = $req.Headers["Date"]
         if (-not $ds) { Write-Host "服务器未返回 Date 头" -ForegroundColor Red; return $null }
-        $serverTime = [DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss GMT", [System.Globalization.CultureInfo]::InvariantCulture)
-        $serverTime = $serverTime.ToLocalTime()
+        $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime()
         return $serverTime
     }
     catch {

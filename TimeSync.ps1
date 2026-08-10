@@ -21,8 +21,7 @@ try {
             $req = Invoke-WebRequest -Uri $src.Url -UseBasicParsing -TimeoutSec 10
             $ds = $req.Headers["Date"]
             if (-not $ds) { return @{ Success = $false; Error = "服务器未返回 Date 头"; Source = $src.Name } }
-            $serverTime = [DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss GMT", [System.Globalization.CultureInfo]::InvariantCulture)
-            $serverTime = $serverTime.ToLocalTime()
+            $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($ds, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime()
             return @{ Success = $true; ServerTime = $serverTime; Source = $src.Name }
         }
         catch { return @{ Success = $false; Error = $_.Exception.Message; Source = $src.Name } }

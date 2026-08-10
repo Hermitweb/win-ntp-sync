@@ -66,8 +66,6 @@ namespace TimeSyncTool
             bool doSync = (bool)args[2];
             int threshold = (int)args[3];
 
-            string logPrefix = DateTime.Now.ToString("HH:mm:ss");
-
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.Timeout = 10000;
             request.Method = "HEAD";
@@ -80,13 +78,16 @@ namespace TimeSyncTool
                     throw new Exception("服务器未返回 Date 响应头");
                 }
 
-                DateTime serverTime = DateTime.ParseExact(dateHeader, "ddd, dd MMM yyyy HH:mm:ss GMT",
-                    CultureInfo.InvariantCulture).ToLocalTime();
+                // HTTP Date 头格式: "ddd, dd MMM yyyy HH:mm:ss GMT"，'GMT' 为字面量，
+                // 显式标记为 UTC 再转本地时间，避免依赖解析器的隐式时区行为
+                DateTime serverTime = DateTime.SpecifyKind(
+                    DateTime.ParseExact(dateHeader, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", CultureInfo.InvariantCulture),
+                    DateTimeKind.Utc).ToLocalTime();
                 DateTime systemTime = DateTime.Now;
                 double diff = (systemTime - serverTime).TotalSeconds;
                 double absDiff = Math.Abs(diff);
 
-                e.Result = new object[] { serverTime, systemTime, absDiff, sourceName, doSync, threshold, logPrefix };
+                e.Result = new object[] { serverTime, systemTime, absDiff, sourceName, doSync, threshold };
             }
         }
 
@@ -107,7 +108,6 @@ namespace TimeSyncTool
                 string sourceName = (string)result[3];
                 bool doSync = (bool)result[4];
                 int threshold = (int)result[5];
-                string logPrefix = (string)result[6];
 
                 lblServerTime.Text = serverTime.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 lblSystemTime.Text = systemTime.ToString("yyyy-MM-dd HH:mm:ss.fff");
@@ -133,32 +133,32 @@ namespace TimeSyncTool
                     lblStatus.ForeColor = Color.FromArgb(220, 20, 60);
                 }
 
-                AppendLog("[" + logPrefix + "] 服务器时间: " + serverTime.ToString("yyyy-MM-dd HH:mm:ss.fff") + " (来源: " + sourceName + ")", "Info");
-                AppendLog("[" + logPrefix + "] 系统时间:   " + systemTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), "Info");
-                AppendLog("[" + logPrefix + "] 时间偏差:   " + absDiff.ToString("F3") + " 秒", "Info");
+                AppendLog("服务器时间: " + serverTime.ToString("yyyy-MM-dd HH:mm:ss.fff") + " (来源: " + sourceName + ")", "Info");
+                AppendLog("系统时间:   " + systemTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), "Info");
+                AppendLog("时间偏差:   " + absDiff.ToString("F3") + " 秒", "Info");
 
                 if (absDiff > threshold)
                 {
                     if (!doSync)
                     {
-                        AppendLog("[" + logPrefix + "] 偏差超过阈值 " + threshold + " 秒，请点击 [立即同步] 修正", "Warning");
+                        AppendLog("偏差超过阈值 " + threshold + " 秒，请点击 [立即同步] 修正", "Warning");
                     }
                     else
                     {
-                        AppendLog("[" + logPrefix + "] 偏差超过阈值 " + threshold + " 秒，正在同步...", "Info");
+                        AppendLog("偏差超过阈值 " + threshold + " 秒，正在同步...", "Info");
                         if (SetSystemTime(serverTime))
                         {
-                            AppendLog("[" + logPrefix + "] 系统时间已同步！", "Success");
+                            AppendLog("系统时间已同步！", "Success");
                         }
                         else
                         {
-                            AppendLog("[" + logPrefix + "] 同步失败！请以管理员身份运行本程序", "Error");
+                            AppendLog("同步失败！请以管理员身份运行本程序", "Error");
                         }
                     }
                 }
                 else
                 {
-                    AppendLog("[" + logPrefix + "] 时间偏差在阈值 (" + threshold + " 秒) 内，无需同步", "Info");
+                    AppendLog("时间偏差在阈值 (" + threshold + " 秒) 内，无需同步", "Info");
                 }
             }
             finally

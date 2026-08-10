@@ -230,8 +230,11 @@
             let lastError = null;
             for (const api of TIME_APIS) {
                 try {
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 秒超时
                     const startTime = Date.now();
-                    const res = await fetch(api.url, { cache: 'no-cache' });
+                    const res = await fetch(api.url, { cache: 'no-cache', signal: controller.signal });
+                    clearTimeout(timeoutId);
                     if (!res.ok) { throw new Error('HTTP ' + res.status); }
                     const data = await res.json();
                     if (!data || typeof data.year !== 'number') { throw new Error('响应格式不正确'); }
