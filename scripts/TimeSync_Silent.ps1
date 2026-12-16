@@ -22,10 +22,10 @@ param(
 $ErrorActionPreference = "Stop"
 
 $sources = @{
-    "baidu"   = @{ Url = "http://www.baidu.com"; Name = "百度" }
-    "taobao"  = @{ Url = "http://www.taobao.com"; Name = "淘宝" }
-    "jd"      = @{ Url = "http://www.jd.com"; Name = "京东" }
-    "qq"      = @{ Url = "http://www.qq.com"; Name = "腾讯" }
+    "baidu"   = @{ Url = "https://www.baidu.com"; Name = "百度" }
+    "taobao"  = @{ Url = "https://www.taobao.com"; Name = "淘宝" }
+    "jd"      = @{ Url = "https://www.jd.com"; Name = "京东" }
+    "qq"      = @{ Url = "https://www.qq.com"; Name = "腾讯" }
 }
 if (-not $sources.ContainsKey($Source)) { $Source = "baidu" }
 $src = $sources[$Source]
@@ -35,6 +35,9 @@ function Test-AdminPrivilege {
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
+
+# 合理性上限：服务器时间与本机偏差超过 1 天即视为时间源不可信
+$MaxSaneOffsetSeconds = 86400.0
 
 # 1. 获取服务器时间
 try {
@@ -59,6 +62,12 @@ Write-Output "[TimeSync] 来源: $($src.Name)"
 Write-Output "[TimeSync] 服务器时间: $($serverTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))"
 Write-Output "[TimeSync] 系统时间:   $($systemTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))"
 Write-Output "[TimeSync] 时间偏差:   $([Math]::Round($absDiff, 3)) 秒"
+
+# 2.5 合理性校验：异常服务器时间（偏差 > 1 天）拒绝同步，并返回失败码
+if ($absDiff -gt $MaxSaneOffsetSeconds) {
+    Write-Output "[TimeSync] 警告: 服务器时间与本机偏差超过 1 天，时间源不可信，已拒绝同步!"
+    exit 1
+}
 
 # 3. 判断是否需要同步
 $needSync = $Force -or ($absDiff -gt $Threshold)

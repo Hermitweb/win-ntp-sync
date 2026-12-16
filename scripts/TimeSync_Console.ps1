@@ -4,10 +4,10 @@ Write-Host ""
 function Get-ServerTime {
     param([string]$Source = "baidu")
     $sources = @{
-        "baidu"   = @{ Url = "http://www.baidu.com"; Name = "百度" }
-        "taobao"  = @{ Url = "http://www.taobao.com"; Name = "淘宝" }
-        "jd"      = @{ Url = "http://www.jd.com"; Name = "京东" }
-        "qq"      = @{ Url = "http://www.qq.com"; Name = "腾讯" }
+        "baidu"   = @{ Url = "https://www.baidu.com"; Name = "百度" }
+        "taobao"  = @{ Url = "https://www.taobao.com"; Name = "淘宝" }
+        "jd"      = @{ Url = "https://www.jd.com"; Name = "京东" }
+        "qq"      = @{ Url = "https://www.qq.com"; Name = "腾讯" }
     }
     if (-not $sources.ContainsKey($Source)) { $Source = "baidu" }
     $src = $sources[$Source]
@@ -34,6 +34,9 @@ $hasAdmin = Test-AdminPrivilege
 if ($hasAdmin) { Write-Host "[管理员权限] 已获取" -ForegroundColor Green } else { Write-Host "[管理员权限] 未获取 (修改时间需要管理员权限)" -ForegroundColor Yellow }
 Write-Host ""
 
+# 合理性上限：服务器时间与本机偏差超过 1 天即视为时间源不可信
+$MaxSaneOffsetSeconds = 86400.0
+
 $serverTime = Get-ServerTime -Source "baidu"
 if ($null -eq $serverTime) { Write-Host "程序终止" -ForegroundColor Red; Read-Host "按回车退出"; exit 1 }
 
@@ -46,6 +49,14 @@ Write-Host "系统时间: $($systemTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))" -F
 $diffColor = if ($absDiff -le 1) { "Green" } elseif ($absDiff -le 5) { "Yellow" } else { "Red" }
 Write-Host "时间偏差: $([Math]::Round($absDiff, 3)) 秒" -ForegroundColor $diffColor
 Write-Host ""
+
+# 合理性校验：异常服务器时间（偏差 > 1 天）拒绝同步
+if ($absDiff -gt $MaxSaneOffsetSeconds) {
+    Write-Host "警告: 服务器时间与本机偏差超过 1 天，时间源不可信，已拒绝同步!" -ForegroundColor Red
+    Write-Host "程序终止" -ForegroundColor Red
+    Read-Host "按回车退出"
+    exit 1
+}
 
 $threshold = 5
 if ($absDiff -gt $threshold) {

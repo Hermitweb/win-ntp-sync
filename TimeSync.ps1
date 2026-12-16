@@ -10,10 +10,10 @@ try {
     function Get-ServerTime {
         param([string]$Source = "baidu")
         $sources = @{
-            "baidu"   = @{ Url = "http://www.baidu.com"; Name = "百度" }
-            "taobao"  = @{ Url = "http://www.taobao.com"; Name = "淘宝" }
-            "jd"      = @{ Url = "http://www.jd.com"; Name = "京东" }
-            "qq"      = @{ Url = "http://www.qq.com"; Name = "腾讯" }
+            "baidu"   = @{ Url = "https://www.baidu.com"; Name = "百度" }
+            "taobao"  = @{ Url = "https://www.taobao.com"; Name = "淘宝" }
+            "jd"      = @{ Url = "https://www.jd.com"; Name = "京东" }
+            "qq"      = @{ Url = "https://www.qq.com"; Name = "腾讯" }
         }
         if (-not $sources.ContainsKey($Source)) { $Source = "baidu" }
         $src = $sources[$Source]
@@ -40,6 +40,16 @@ try {
         $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
         $principal = New-Object Security.Principal.WindowsPrincipal($identity)
         return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    }
+
+    # 合理性上限：服务器时间与本机偏差超过 1 天即视为时间源不可信
+    $script:MaxSaneOffsetSeconds = 86400.0
+
+    # 判断服务器时间是否可信（拒绝异常 Date 头，防止把系统时间拉到离谱值）
+    function Test-SaneTime {
+        param([DateTime]$ServerTime)
+        $diff = [Math]::Abs(((Get-Date) - $ServerTime).TotalSeconds)
+        return ($diff -le $script:MaxSaneOffsetSeconds)
     }
 
     function Write-Log {
@@ -98,6 +108,14 @@ try {
             Write-Log "服务器时间: $($serverTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))"
             Write-Log "系统时间:   $($systemTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))"
             Write-Log "时间偏差:   $([Math]::Round($absDiff, 3)) 秒"
+            # 合理性校验：异常服务器时间（偏差 > 1 天）拒绝同步
+            if (-not (Test-SaneTime -ServerTime $serverTime)) {
+                Write-Log "警告: 服务器时间与本机偏差超过 1 天，时间源不可信，已拒绝同步!" "Error"
+                $script:btnSync.Enabled = $true
+                $script:btnSync.Text = "立即同步"
+                $script:isSyncing = $false
+                return
+            }
             $threshold = [int]$script:numThreshold.Value
             if ($absDiff -gt $threshold) {
                 if (-not (Test-AdminPrivilege)) {

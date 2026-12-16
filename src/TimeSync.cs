@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Net;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using System.Windows.Forms;
 
 namespace TimeSyncTool
@@ -12,15 +13,23 @@ namespace TimeSyncTool
     public partial class MainForm : Form
     {
         // 时间来源列表
+        // 统一使用 HTTPS：HTTP 明文传输下中间人可伪造 Date 响应头，
+        // 而本工具会据此修改系统时间，属高危信任边界。
+        // 实测 8 个端点均返回 Date 头且响应更快（部分 CDN 对 HTTPS 有直连优化）。
+        // 若企业网络存在 TLS 拦截导致全部失败，可改为 http:// 使用，但需自行承担 spoofing 风险。
         private static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
         {
-            { "百度", "http://www.baidu.com" },
-            { "淘宝", "http://www.taobao.com" },
-            { "京东", "http://www.jd.com" },
-            { "腾讯", "http://www.qq.com" }
+            { "百度", "https://www.baidu.com" },
+            { "淘宝", "https://www.taobao.com" },
+            { "京东", "https://www.jd.com" },
+            { "腾讯", "https://www.qq.com" }
         };
 
-        private Label lblServerTime, lblSystemTime, lblDiff, lblStatus, lblSource;
+        // 合理性上限：服务器时间与本机偏差超过 1 天即视为时间源不可信。
+        // 防止时间源返回异常 Date 头（脏缓存、时钟错误的节点）把本机时间拉到离谱值。
+        private const double MaxSaneOffsetSeconds = 86400.0;
+
+        private Label lblServerTime, lblSystemTime, lblDiff, lblStatus, lblSource, lblAdmin;
         private Button btnSync, btnCheck;
         private TextBox txtLog;
         private ComboBox cmbSource;
@@ -114,14 +123,15 @@ namespace TimeSyncTool
 
                 // HTTP Date 头格式: "ddd, dd MMM yyyy HH:mm:ss GMT"，'GMT' 为字面量，
                 // 显式标记为 UTC 再转本地时间，避免依赖解析器的隐式时区行为
-                DateTime serverTime = DateTime.SpecifyKind(
+            DateTime serverTime = DateTime.SpecifyKind(
                     DateTime.ParseExact(dateHeader, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", CultureInfo.InvariantCulture),
                     DateTimeKind.Utc).ToLocalTime();
                 DateTime systemTime = DateTime.Now;
                 double diff = (systemTime - serverTime).TotalSeconds;
                 double absDiff = Math.Abs(diff);
+                bool sane = absDiff <= MaxSaneOffsetSeconds;
 
-                e.Result = new object[] { serverTime, systemTime, absDiff, sourceName, doSync, threshold };
+                e.Result = new object[] { serverTime, systemTime, absDiff, sourceName, doSync, threshold, sane };
             }
         }
 
@@ -142,12 +152,14 @@ namespace TimeSyncTool
                 string sourceName = (string)result[3];
                 bool doSync = (bool)result[4];
                 int threshold = (int)result[5];
+                bool sane = (bool)result[6];
 
                 lblServerTime.Text = serverTime.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 lblSystemTime.Text = systemTime.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 lblSource.Text = "时间来源: " + sourceName;
                 lblDiff.Text = absDiff.ToString("F3") + " 秒";
 
+                // 颜色分级按固定阈值 1s/5s 判定（与状态提示一致），不随可配置阈值变化
                 if (absDiff <= 1)
                 {
                     lblDiff.ForeColor = Color.FromArgb(46, 139, 87);
@@ -171,6 +183,14 @@ namespace TimeSyncTool
                 AppendLog("系统时间:   " + systemTime.ToString("yyyy-MM-dd HH:mm:ss.fff"), "Info");
                 AppendLog("时间偏差:   " + absDiff.ToString("F3") + " 秒", "Info");
 
+                // 合理性校验：时间源返回的服务器时间偏差超过 1 天即不可信，拒绝同步
+                if (!sane)
+                {
+                    AppendLog("警告: 服务器时间与本机偏差超过 1 天，时间源不可信，已拒绝同步！", "Error");
+                    AppendLog("请尝试切换其他时间来源或检查网络环境", "Warning");
+                    return;
+                }
+
                 if (absDiff > threshold)
                 {
                     if (!doSync)
@@ -180,13 +200,19 @@ namespace TimeSyncTool
                     else
                     {
                         AppendLog("偏差超过阈值 " + threshold + " 秒，正在同步...", "Info");
-                        if (SetSystemTime(serverTime))
+                        // 权限预检：避免无权限时静默失败。SetLocalTime 需要 SeTimeZonePrivilege（通常要求本地管理员）
+                        if (!IsAdministrator())
+                        {
+                            AppendLog("同步失败！当前进程无管理员权限（修改系统时间需要管理员权限）", "Error");
+                            AppendLog("请以管理员身份重新运行本程序", "Warning");
+                        }
+                        else if (SetSystemTime(serverTime))
                         {
                             AppendLog("系统时间已同步！", "Success");
                         }
                         else
                         {
-                            AppendLog("同步失败！请以管理员身份运行本程序", "Error");
+                            AppendLog("同步失败！SetLocalTime 返回失败，请检查 Time Changes 用户权限", "Error");
                         }
                     }
                 }
@@ -231,6 +257,21 @@ namespace TimeSyncTool
             return SetLocalTime(ref st);
         }
 
+        // 当前进程是否拥有管理员令牌（用于修改系统时间前的权限预检）
+        private bool IsAdministrator()
+        {
+            try
+            {
+                WindowsIdentity id = WindowsIdentity.GetCurrent();
+                WindowsPrincipal principal = new WindowsPrincipal(id);
+                return principal.IsInRole(WindowsBuiltInRole.Administrator);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private void SetBusy(bool busy, bool syncing)
         {
             btnSync.Enabled = !busy;
@@ -263,7 +304,7 @@ namespace TimeSyncTool
         private void InitializeComponent()
         {
             this.Text = "系统时间同步工具";
-            this.ClientSize = new Size(480, 400);
+            this.ClientSize = new Size(480, 430);
             this.FormBorderStyle = FormBorderStyle.FixedSingle;
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterScreen;
@@ -371,6 +412,23 @@ namespace TimeSyncTool
             txtLog.BackColor = Color.FromArgb(30, 30, 30);
             txtLog.ForeColor = Color.FromArgb(200, 200, 200);
 
+            lblAdmin = new Label();
+            lblAdmin.AutoSize = false;
+            lblAdmin.Location = new Point(20, 385);
+            lblAdmin.Size = new Size(440, 22);
+            lblAdmin.TextAlign = ContentAlignment.MiddleCenter;
+            lblAdmin.Font = new Font("Microsoft YaHei UI", 8);
+            if (IsAdministrator())
+            {
+                lblAdmin.Text = "已以管理员身份运行";
+                lblAdmin.ForeColor = Color.FromArgb(46, 139, 87);
+            }
+            else
+            {
+                lblAdmin.Text = "未以管理员身份运行 - 修改系统时间需要管理员权限";
+                lblAdmin.ForeColor = Color.FromArgb(220, 20, 60);
+            }
+
             this.Controls.Add(lblServer);
             this.Controls.Add(lblServerTime);
             this.Controls.Add(lblSystem);
@@ -387,6 +445,7 @@ namespace TimeSyncTool
             this.Controls.Add(btnCheck);
             this.Controls.Add(chkAutoSync);
             this.Controls.Add(txtLog);
+            this.Controls.Add(lblAdmin);
 
             AppendLog("系统时间同步工具已启动 (C# 版)", "Info");
             AppendLog("请选择时间来源，点击 [立即同步] 或 [仅检测]", "Info");

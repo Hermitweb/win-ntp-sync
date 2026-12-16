@@ -1,4 +1,4 @@
-﻿
+
 function Show-Menu {
     cls
     Write-Host "==============================================" -ForegroundColor Cyan
@@ -14,7 +14,7 @@ function Show-Menu {
 
 function Get-ServerTime {
     try {
-        $req = Invoke-WebRequest -Uri "http://www.baidu.com" -UseBasicParsing -TimeoutSec 10
+        $req = Invoke-WebRequest -Uri "https://www.baidu.com" -UseBasicParsing -TimeoutSec 10
         $dateHeader = $req.Headers["Date"]
         $serverTime = [DateTime]::SpecifyKind([DateTime]::ParseExact($dateHeader, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", [System.Globalization.CultureInfo]::InvariantCulture), [DateTimeKind]::Utc).ToLocalTime()
         return $serverTime
@@ -84,7 +84,7 @@ do {
                     # 必须逐条检查 $LASTEXITCODE，否则会"静默失败但提示成功"
                     net stop w32time | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "无法停止 w32time 服务 (exit $LASTEXITCODE)" }
-                    w32tm /config /syncfromflags:manual /manualpeerlist:"time.windows.com,0x9 time.nist.gov,0x9"
+                    w32tm /config /syncfromflags:manual /manualpeerlist:"time.windows.com,0x9 ntp.ntsc.ac.cn,0x9"
                     if ($LASTEXITCODE -ne 0) { throw "w32tm /config 失败 (exit $LASTEXITCODE)" }
                     w32tm /config /update
                     if ($LASTEXITCODE -ne 0) { throw "w32tm /update 失败 (exit $LASTEXITCODE)" }

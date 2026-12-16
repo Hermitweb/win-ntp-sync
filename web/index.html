@@ -200,7 +200,7 @@
         </div>
         
         <button class="sync-btn" id="syncBtn" onclick="syncTime()">
-            🔄 同步时间
+            🔄 检测时间
         </button>
         
         <div class="status" id="status"></div>
@@ -266,7 +266,6 @@
             }
             
             document.getElementById('local-time').textContent = now.toLocaleString('zh-CN');
-            requestAnimationFrame(updateLocalTime);
         }
         
         async function syncTime() {
@@ -291,7 +290,7 @@
                 
                 status.className = 'status success';
                 if (diff > 5) {
-                    status.textContent = '⚠️ 时间偏差较大，请使用管理员权限运行时间同步工具';
+                    status.textContent = '⚠️ 时间偏差较大（' + diff.toFixed(2) + ' 秒），请使用管理员权限运行桌面版时间同步工具';
                 } else {
                     status.textContent = '✅ 时间正常，偏差仅 ' + diff.toFixed(2) + ' 秒';
                 }
@@ -301,12 +300,13 @@
                 status.textContent = '❌ 获取时间失败: ' + error.message + '（请检查网络连接）';
             } finally {
                 btn.disabled = false;
-                btn.textContent = '🔄 重新同步';
+                btn.textContent = '🔄 重新检测';
             }
         }
         
         updateLocalTime();
         syncTime();
+        setInterval(updateLocalTime, 1000);
         setInterval(syncTime, 60000);
     </script>
 </body>
