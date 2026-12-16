@@ -220,7 +220,7 @@ try {
     $script:lblDiff = New-Object System.Windows.Forms.Label
     $script:lblDiff.Text = "--"
     $script:lblDiff.Location = New-Object System.Drawing.Point(100, 88)
-    $script:lblDiff.Size = New-Object System.Drawing.Size(200, 22)
+    $script:lblDiff.AutoSize = $true
     $script:lblDiff.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
     $cardTime.Controls.Add($script:lblDiff)
     $script:lblStatus = New-Object System.Windows.Forms.Label
