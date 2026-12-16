@@ -46,7 +46,7 @@
 | 文件 | 说明 |
 |---|---|
 | `TimeSync_CSharp.exe` | C# 原生图形界面版（免 PowerShell，推荐） |
-| `TimeSync.exe` | ⚠️ 已过期的 PowerShell GUI 打包版（旧版脚本产物，缺少启动自动检测；请使用仓库内 `TimeSync.ps1` 或 `TimeSync_CSharp.exe`） |
+| `TimeSync.ps1` | PowerShell 图形界面版（需本机有 PowerShell，功能最全） |
 
 > 也可直接克隆仓库本地运行，无需构建（脚本即用）。
 
@@ -57,7 +57,7 @@
 tools\BuildCSharp.bat
 
 :: PowerShell 打包 exe（需管理员 + 联网安装 ps2exe）
-:: 注意：打包产物 TimeSync.exe 必须与 TimeSync.ps1 同步重建，否则功能落后
+:: 仓库内不随附打包产物，需要时自行构建，并确保与 TimeSync.ps1 同步重打
 tools\BuildEXE.ps1
 ```
 
