@@ -1,4 +1,4 @@
-===============================================
+﻿===============================================
     TIME SYNC TOOL - 使用说明
     系统时间同步工具
 ===============================================
@@ -32,7 +32,7 @@ time-sync-tool/
 ├── Setup_LAN_Server.bat   入口：配置本机为 LAN 时间服务器
 ├── LAN_Client_Sync.bat    入口：局域网客户端同步
 ├── TimeSync.ps1           主程序：图形界面版
-├── TimeSync.exe           GUI 打包版（ps2exe 产物）
+├── TimeSync.exe           ⚠️ 已过期：PowerShell GUI 旧版产物（缺启动自动检测），建议重新打包或改用 TimeSync.ps1
 ├── TimeSync_CSharp.exe    C# 版编译产物（可直接运行）
 ├── TimeSync.ico           应用图标（多尺寸）
 ├── app.png                产品 Logo 原图
@@ -64,7 +64,7 @@ time-sync-tool/
 2. C# 图形界面版
    - 双击: TimeSync_CSharp.exe
    - 功能: 多时间源、同步阈值、自动同步(每5分钟)、
-           仅检测、毫秒级显示
+           仅检测、启动即检测、毫秒级显示
    - 优点: 原生 .NET 程序，无需 PowerShell，带应用图标
 
 3. 控制台版
@@ -131,6 +131,7 @@ C# 版（.NET 8 SDK，可选）:
 PowerShell 打包 exe（可选）:
    tools\BuildEXE.ps1（需管理员运行，自动安装 ps2exe）
    → 生成 TimeSync.exe / TimeSync_Console.exe
+   ⚠️ 每次修改 TimeSync.ps1 后必须重新打包，否则 exe 与脚本功能不一致
 
 ===============================================
 七、常见问题

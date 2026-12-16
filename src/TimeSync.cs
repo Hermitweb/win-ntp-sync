@@ -40,6 +40,15 @@ namespace TimeSyncTool
             worker = new BackgroundWorker();
             worker.DoWork += worker_DoWork;
             worker.RunWorkerCompleted += worker_RunWorkerCompleted;
+
+            // 启动时自动检测一次时间偏差（只检测，不修改时间），
+            // 与 PowerShell GUI 版行为一致：打开窗口即可看到本机时间是否准确
+            this.Shown += MainForm_Shown;
+        }
+
+        private void MainForm_Shown(object sender, EventArgs e)
+        {
+            StartSync(false);
         }
 
         private void btnSync_Click(object sender, EventArgs e)

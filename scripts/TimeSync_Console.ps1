@@ -43,7 +43,8 @@ $absDiff = [Math]::Abs($diff)
 
 Write-Host "百度时间: $($serverTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))" -ForegroundColor Blue
 Write-Host "系统时间: $($systemTime.ToString('yyyy-MM-dd HH:mm:ss.fff'))" -ForegroundColor Gray
-Write-Host "时间偏差: $([Math]::Round($absDiff, 3)) 秒" -ForegroundColor $(if ($absDiff -le 1) { "Green" } elseif ($absDiff -le 5) { "Yellow" } else { "Red" })
+$diffColor = if ($absDiff -le 1) { "Green" } elseif ($absDiff -le 5) { "Yellow" } else { "Red" }
+Write-Host "时间偏差: $([Math]::Round($absDiff, 3)) 秒" -ForegroundColor $diffColor
 Write-Host ""
 
 $threshold = 5

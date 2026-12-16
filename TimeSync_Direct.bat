@@ -30,7 +30,8 @@ try { ^
     Write-Host ''; ^
     Write-Host ('Baidu Time:  ' + $serverTime.ToString('yyyy-MM-dd HH:mm:ss')) -ForegroundColor Blue; ^
     Write-Host ('System Time: ' + $systemTime.ToString('yyyy-MM-dd HH:mm:ss')) -ForegroundColor Gray; ^
-    Write-Host ('Difference:  ' + [Math]::Round($diff, 2) + ' seconds') -ForegroundColor (if ($diff -le 5) { 'Green' } else { 'Red' }); ^
+    $color = if ($diff -le 5) { 'Green' } else { 'Red' }; ^
+    Write-Host ('Difference:  ' + [Math]::Round($diff, 2) + ' seconds') -ForegroundColor $color; ^
     Write-Host ''; ^
     if ($diff -gt 5) { ^
         Write-Host 'Syncing time...' -ForegroundColor Yellow; ^

@@ -16,7 +16,7 @@
 
 - **多时间源**：百度 / 淘宝 / 京东 / 腾讯 HTTP 时间头，自动延迟补偿
 - **图形界面**：时间偏差实时显示、同步阈值可调、自动同步（每 5 分钟）
-- **启动即检测**：打开窗口自动检测本机时间偏差，无需手动操作
+- **启动即检测**：打开窗口自动检测本机时间偏差，无需手动操作（PowerShell GUI 与 C# 版均已实现）
 - **局域网对时**：一键将本机设为 NTP 时间服务器，其他电脑批量对时
 - **静默模式**：支持计划任务 / IT 批量部署，无人值守自动校准
 - **多种形态**：PowerShell GUI / C# 原生 / 控制台 / 菜单 / Web 页面
@@ -38,7 +38,7 @@
 | 文件 | 说明 |
 |---|---|
 | `TimeSync_CSharp.exe` | C# 原生图形界面版（免 PowerShell，推荐） |
-| `TimeSync.exe` | PowerShell GUI 打包版 |
+| `TimeSync.exe` | ⚠️ 已过期的 PowerShell GUI 打包版（旧版脚本产物，缺少启动自动检测；请使用仓库内 `TimeSync.ps1` 或 `TimeSync_CSharp.exe`） |
 
 > 也可直接克隆仓库本地运行，无需构建（脚本即用）。
 
@@ -48,7 +48,8 @@
 :: C# 版（.NET Framework 4.0+，无需 SDK）
 tools\BuildCSharp.bat
 
-:: PowerShell 打包 exe（需管理员，自动安装 ps2exe）
+:: PowerShell 打包 exe（需管理员 + 联网安装 ps2exe）
+:: 注意：打包产物 TimeSync.exe 必须与 TimeSync.ps1 同步重建，否则功能落后
 tools\BuildEXE.ps1
 ```
 
